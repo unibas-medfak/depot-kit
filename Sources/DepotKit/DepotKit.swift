@@ -5,7 +5,7 @@ import Foundation
 @DependencyClient
 public struct DepotKit: Sendable {
     public var list: @Sendable (_ atHost: String, _ withToken: String, _ path: String) async throws -> [DepotListResponse]
-    public var upload: @Sendable (_ toHost: String, _ withToken: String, _ file: Data, _ asFileName: String, _ hash: Bool) async throws -> DepotUploadResponse
+    public var upload: @Sendable (_ toHost: String, _ withToken: String, _ file: Data, _ asFileName: String, _ toPath: String, _ hash: Bool) async throws -> DepotUploadResponse
     public var download: @Sendable (_ fromHost: String, _ withToken: String, _ fileName: String, _ toLocalURL: URL) async throws -> Void
     public var delete: @Sendable (_ fromHost: String, _ withToken: String, _ fileName: String) async throws -> Void
 }
@@ -31,17 +31,8 @@ extension DepotKit: DependencyKey {
                 decoder.dateDecodingStrategy = .iso8601WithFractionalSeconds
                 return try decoder.decode([DepotListResponse].self, from: data)
             },
-            upload: { toHost, withToken, file, asFileName, hash in
-                let directory: String
-                let fileName: String
-                if let lastSlash = asFileName.lastIndex(of: "/") {
-                    directory = "/" + asFileName[..<lastSlash]
-                    fileName = String(asFileName[asFileName.index(after: lastSlash)...])
-                }
-                else {
-                    directory = "/"
-                    fileName = asFileName
-                }
+            upload: { toHost, withToken, file, asFileName, toPath, hash in
+                let directory = toPath.isEmpty ? "/" : toPath
 
                 var components = URLComponents(string: "https://\(toHost)/put")!
                 var queryItems = [URLQueryItem(name: "path", value: directory)]
@@ -60,14 +51,13 @@ extension DepotKit: DependencyKey {
                 )
 
                 var body = Data()
-                body.append("--\(boundary)\r\n".data(using: .utf8)!)
+                body.append(Data("--\(boundary)\r\n".utf8))
                 body.append(
-                    "Content-Disposition: form-data; name=\"file\"; filename=\"\(fileName)\"\r\n"
-                        .data(using: .utf8)!
+                    Data("Content-Disposition: form-data; name=\"file\"; filename=\"\(asFileName)\"\r\n".utf8)
                 )
-                body.append("Content-Type: application/octet-stream\r\n\r\n".data(using: .utf8)!)
+                body.append(Data("Content-Type: application/octet-stream\r\n\r\n".utf8))
                 body.append(file)
-                body.append("\r\n--\(boundary)--\r\n".data(using: .utf8)!)
+                body.append(Data("\r\n--\(boundary)--\r\n".utf8))
 
                 request.httpBody = body
 
@@ -121,9 +111,8 @@ extension JSONDecoder.DateDecodingStrategy {
         .custom { decoder in
             let container = try decoder.singleValueContainer()
             let string = try container.decode(String.self)
-            let formatter = ISO8601DateFormatter()
-            formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-            guard let date = formatter.date(from: string) else {
+            let strategy = Date.ISO8601FormatStyle(includingFractionalSeconds: true)
+            guard let date = try? strategy.parse(string) else {
                 throw DecodingError.dataCorruptedError(
                     in: container,
                     debugDescription: "Expected ISO 8601 date with fractional seconds, got \(string)"
