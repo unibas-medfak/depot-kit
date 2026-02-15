@@ -120,7 +120,8 @@ struct DepotKitTests {
         let rootAfterFolderDelete = try await depotKit.list(
             atHost: host,
             withToken: token,
-            path: "/"
+            path: "/",
+            hash: true
         )
         #expect(!rootAfterFolderDelete.contains { $0.name == folderA })
         #expect(rootAfterFolderDelete.contains { $0.name == folderB })

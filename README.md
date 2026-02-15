@@ -27,7 +27,7 @@ Then add it to your target:
 
 ## Requirements
 
-- iOS 15+ / macOS 12+ / tvOS 15+ / watchOS 8+
+- iOS 17+ / macOS 14+ / tvOS 17+ / watchOS 10+
 - Swift 6.2+
 
 ## Usage
@@ -47,22 +47,26 @@ import DepotKit
 let entries = try await depotKit.list(
     atHost: "depot.example.com",
     withToken: "your-jwt-token",
-    path: "/"
+    path: "/",
+    hash: true
 )
 
 for entry in entries {
-    print("\(entry.name) (\(entry.type)) - \(entry.size) bytes")
+    print("\(entry.name) (\(entry.type)) - \(entry.size) bytes, hash: \(entry.hash)")
 }
 ```
 
 Returns `[DepotListResponse]` where each entry contains:
 
-| Property   | Type       | Description                    |
-|------------|------------|--------------------------------|
-| `name`     | `String`   | File or folder name            |
-| `type`     | `FileType` | `.file` or `.folder`           |
-| `size`     | `Int`      | Size in bytes                  |
-| `modified` | `Date`     | Last modification timestamp    |
+| Property   | Type       | Description                                    |
+|------------|------------|------------------------------------------------|
+| `name`     | `String`   | File or folder name                            |
+| `type`     | `FileType` | `.file` or `.folder`                           |
+| `size`     | `Int`      | Size in bytes                                  |
+| `modified` | `Date`     | Last modification timestamp                    |
+| `hash`     | `String`   | MurmurHash3 (x64, 128-bit) hex digest          |
+
+Pass `hash: false` to skip hash computation on the server.
 
 ### Upload a file
 
@@ -72,15 +76,25 @@ let response = try await depotKit.upload(
     toHost: "depot.example.com",
     withToken: "your-jwt-token",
     file: data,
-    asFileName: "docs/hello.txt"
+    asFileName: "hello.txt",
+    toPath: "/docs",
+    hash: true
 )
 
-print("Uploaded \(response.bytes) bytes (sha256: \(response.sha256))")
+print("Uploaded \(response.bytes) bytes (hash: \(response.hash))")
 ```
 
-The `asFileName` parameter supports paths with directories (e.g. `"folder/file.txt"`), which will upload the file into the specified subdirectory.
+| Parameter    | Description                                              |
+|--------------|----------------------------------------------------------|
+| `asFileName` | The name to store the file as                            |
+| `toPath`     | Remote directory to upload into (defaults to `"/"` if empty) |
+| `hash`       | Request a MurmurHash3 (x64, 128-bit) hash in the response |
 
-Returns `DepotUploadResponse` with `bytes` and `sha256`.
+Returns `DepotUploadResponse` with `bytes` and `hash`.
+
+### Hashes
+
+Both `list` and `upload` return MurmurHash3 (x64, 128-bit) hex digests when `hash: true` is passed. You can verify these hashes locally using [swift-murmur3](https://github.com/unibas-medfak/swift-murmur3).
 
 ### Download a file
 
@@ -131,14 +145,14 @@ DepotKit uses `@DependencyClient`, so you can override any method in tests:
 ```swift
 @Test(
     .dependencies {
-        $0[DepotKit.self].list = { _, _, _ in
-            [DepotListResponse(name: "mock.txt", type: .file, size: 10, modified: Date())]
+        $0[DepotKit.self].list = { _, _, _, _ in
+            [DepotListResponse(name: "mock.txt", type: .file, size: 10, modified: Date(), hash: "")]
         }
     }
 )
 func example() async throws {
     @Dependency(DepotKit.self) var depotKit
-    let results = try await depotKit.list(atHost: "", withToken: "", path: "/")
+    let results = try await depotKit.list(atHost: "", withToken: "", path: "/", hash: false)
     #expect(results.count == 1)
 }
 ```
