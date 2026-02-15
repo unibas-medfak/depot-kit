@@ -4,7 +4,7 @@ import Foundation
 
 @DependencyClient
 public struct DepotKit: Sendable {
-    public var list: @Sendable (_ atHost: String, _ withToken: String, _ path: String) async throws -> [DepotListResponse]
+    public var list: @Sendable (_ atHost: String, _ withToken: String, _ path: String, _ hash: Bool) async throws -> [DepotListResponse]
     public var upload: @Sendable (_ toHost: String, _ withToken: String, _ file: Data, _ asFileName: String, _ toPath: String, _ hash: Bool) async throws -> DepotUploadResponse
     public var download: @Sendable (_ fromHost: String, _ withToken: String, _ fileName: String, _ toLocalURL: URL) async throws -> Void
     public var delete: @Sendable (_ fromHost: String, _ withToken: String, _ fileName: String) async throws -> Void
@@ -19,9 +19,13 @@ public enum DepotError: Error, Equatable {
 extension DepotKit: DependencyKey {
     public static var liveValue: DepotKit {
         return DepotKit(
-            list: { atHost, withToken, path in
+            list: { atHost, withToken, path, hash in
                 var components = URLComponents(string: "https://\(atHost)/list")!
-                components.queryItems = [URLQueryItem(name: "path", value: path)]
+                var queryItems = [URLQueryItem(name: "path", value: path)]
+                if hash {
+                    queryItems.append(URLQueryItem(name: "hash", value: "true"))
+                }
+                components.queryItems = queryItems
                 var request = URLRequest(url: components.url!)
                 request.httpMethod = "GET"
                 request.setValue("Bearer \(withToken)", forHTTPHeaderField: "Authorization")
@@ -128,6 +132,7 @@ public struct DepotListResponse: Sendable, Decodable, Equatable {
     public let type: FileType
     public let size: Int
     public let modified: Date
+    public let hash: String
 
     public enum FileType: String, Sendable, Decodable, Equatable {
         case file = "FILE"

@@ -83,7 +83,7 @@ struct DepotKitTests {
         #expect(r5.bytes == text2.count)
 
         // --- Verify both folders appear in root listing ---
-        let rootResults = try await depotKit.list(atHost: host, withToken: token, path: "/")
+        let rootResults = try await depotKit.list(atHost: host, withToken: token, path: "/", hash: true)
         let folderAEntry = rootResults.first { $0.name == folderA }
         let folderBEntry = rootResults.first { $0.name == folderB }
         #expect(folderAEntry != nil)
@@ -95,7 +95,8 @@ struct DepotKitTests {
         let folderAResults = try await depotKit.list(
             atHost: host,
             withToken: token,
-            path: "/\(folderA)/"
+            path: "/\(folderA)/",
+            hash: true
         )
         #expect(folderAResults.count == 3)
         #expect(folderAResults.contains { $0.name == "bin1.dat" && $0.size == binary1.count })
@@ -106,7 +107,8 @@ struct DepotKitTests {
         let folderBResults = try await depotKit.list(
             atHost: host,
             withToken: token,
-            path: "/\(folderB)/"
+            path: "/\(folderB)/",
+            hash: true
         )
         #expect(folderBResults.count == 2)
         #expect(folderBResults.contains { $0.name == "bin3.dat" && $0.size == binary3.count })
@@ -139,7 +141,8 @@ struct DepotKitTests {
         let folderBAfterDelete = try await depotKit.list(
             atHost: host,
             withToken: token,
-            path: "/\(folderB)/"
+            path: "/\(folderB)/",
+            hash: true
         )
         #expect(folderBAfterDelete.isEmpty)
 
@@ -147,7 +150,7 @@ struct DepotKitTests {
         try await depotKit.delete(fromHost: host, withToken: token, fileName: folderB)
 
         // --- Verify everything is gone from root ---
-        let finalRoot = try await depotKit.list(atHost: host, withToken: token, path: "/")
+        let finalRoot = try await depotKit.list(atHost: host, withToken: token, path: "/", hash: true)
         #expect(!finalRoot.contains { $0.name == folderA })
         #expect(!finalRoot.contains { $0.name == folderB })
     }
