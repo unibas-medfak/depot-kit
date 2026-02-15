@@ -36,7 +36,8 @@ struct DepotKitTests {
             toHost: host,
             withToken: token,
             file: binary1,
-            asFileName: "\(folderA)/bin1.dat"
+            asFileName: "\(folderA)/bin1.dat",
+            hash: true
         )
         #expect(r1.bytes == binary1.count)
 
@@ -44,7 +45,8 @@ struct DepotKitTests {
             toHost: host,
             withToken: token,
             file: binary2,
-            asFileName: "\(folderA)/bin2.dat"
+            asFileName: "\(folderA)/bin2.dat",
+            hash: true
         )
         #expect(r2.bytes == binary2.count)
 
@@ -52,7 +54,8 @@ struct DepotKitTests {
             toHost: host,
             withToken: token,
             file: binary3,
-            asFileName: "\(folderB)/bin3.dat"
+            asFileName: "\(folderB)/bin3.dat",
+            hash: true
         )
         #expect(r3.bytes == binary3.count)
 
@@ -60,7 +63,8 @@ struct DepotKitTests {
             toHost: host,
             withToken: token,
             file: text1,
-            asFileName: "\(folderA)/note1.txt"
+            asFileName: "\(folderA)/note1.txt",
+            hash: true
         )
         #expect(r4.bytes == text1.count)
 
@@ -68,7 +72,8 @@ struct DepotKitTests {
             toHost: host,
             withToken: token,
             file: text2,
-            asFileName: "\(folderB)/note2.txt"
+            asFileName: "\(folderB)/note2.txt",
+            hash: true
         )
         #expect(r5.bytes == text2.count)
 

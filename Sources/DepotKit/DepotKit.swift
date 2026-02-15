@@ -5,7 +5,7 @@ import Foundation
 @DependencyClient
 public struct DepotKit: Sendable {
     public var list: @Sendable (_ atHost: String, _ withToken: String, _ path: String) async throws -> [DepotListResponse]
-    public var upload: @Sendable (_ toHost: String, _ withToken: String, _ file: Data, _ asFileName: String) async throws -> DepotUploadResponse
+    public var upload: @Sendable (_ toHost: String, _ withToken: String, _ file: Data, _ asFileName: String, _ hash: Bool) async throws -> DepotUploadResponse
     public var download: @Sendable (_ fromHost: String, _ withToken: String, _ fileName: String, _ toLocalURL: URL) async throws -> Void
     public var delete: @Sendable (_ fromHost: String, _ withToken: String, _ fileName: String) async throws -> Void
 }
@@ -31,7 +31,7 @@ extension DepotKit: DependencyKey {
                 decoder.dateDecodingStrategy = .iso8601WithFractionalSeconds
                 return try decoder.decode([DepotListResponse].self, from: data)
             },
-            upload: { toHost, withToken, file, asFileName in
+            upload: { toHost, withToken, file, asFileName, hash in
                 let directory: String
                 let fileName: String
                 if let lastSlash = asFileName.lastIndex(of: "/") {
@@ -44,7 +44,11 @@ extension DepotKit: DependencyKey {
                 }
 
                 var components = URLComponents(string: "https://\(toHost)/put")!
-                components.queryItems = [URLQueryItem(name: "path", value: directory)]
+                var queryItems = [URLQueryItem(name: "path", value: directory)]
+                if hash {
+                    queryItems.append(URLQueryItem(name: "hash", value: "true"))
+                }
+                components.queryItems = queryItems
                 var request = URLRequest(url: components.url!)
                 request.httpMethod = "POST"
                 request.setValue("Bearer \(withToken)", forHTTPHeaderField: "Authorization")
@@ -144,5 +148,5 @@ public struct DepotListResponse: Sendable, Decodable, Equatable {
 
 public struct DepotUploadResponse: Sendable, Decodable, Equatable {
     public let bytes: Int
-    public let sha256: String
+    public let hash: String
 }
